@@ -41,6 +41,8 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { ArcadeLandingPage } from './components/ArcadeLandingPage';
 import { CrownDraughtsGame } from './components/CrownDraughtsGame';
 import { OrbitalReversiGame } from './components/OrbitalReversiGame';
+import { AgentSamAssistant } from './components/AgentSamAssistant';
+import { PPrimeElectricIcon, PPrimeSpectrumIcon } from './components/BrandIcons';
 import {
   emitEntertainmentStateUpdate,
   notifyEntertainmentHostReady,
@@ -82,7 +84,7 @@ const ARENA_CARD_META: Record<ArenaId, { tag: string; crewLabel: string }> = {
   },
   robotics: {
     tag: 'EVA Astronauts & Franka Panda',
-    crewLabel: 'Orbital Telemetry Bay',
+    crewLabel: 'Robo World',
   },
 };
 
@@ -105,19 +107,7 @@ function formatClock(totalSeconds: number, direction: ClockDirection, preset: Cl
 
 function ArenaEmblem({ arena }: { arena: ArenaId }) {
   if (arena === 'robotics') {
-    return (
-      <svg className="world-emblem" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <circle cx="14" cy="12" r="7.5" stroke="currentColor" strokeWidth="1.75" />
-        <path
-          d="M8.5 11.5C10.5 9.2 17.5 9.2 19.5 11.5C19.5 14.3 17.2 16 14 16C10.8 16 8.5 14.3 8.5 11.5Z"
-          fill="currentColor"
-          fillOpacity="0.28"
-          stroke="currentColor"
-          strokeWidth="1.4"
-        />
-        <path d="M14 2V4.5M4 23.5H24M9 19.5L7.5 23.5M19 19.5L20.5 23.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    );
+    return <PPrimeElectricIcon size={24} className="world-emblem" label="Robo World" />;
   }
   return (
     <svg className="world-emblem" viewBox="0 0 28 28" fill="none" aria-hidden="true">
@@ -224,7 +214,6 @@ export default function App() {
   const controllerRef = useRef<WizardChessController | null>(null);
   const statusPillRef = useRef<HTMLDivElement | null>(null);
   const cameraMenuRef = useRef<HTMLDivElement | null>(null);
-  const historyListRef = useRef<HTMLDivElement | null>(null);
 
   const initialSettings = useMemo<GameSettings>(() => {
     const loaded = loadSettings();
@@ -276,9 +265,6 @@ export default function App() {
   const [clockMenuOpen, setClockMenuOpen] = useState(false);
   const [cameraMenuOpen, setCameraMenuOpen] = useState(false);
   const [mobileCamIdx, setMobileCamIdx] = useState(0);
-  const [historyCollapsed, setHistoryCollapsed] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= 900 : false
-  );
   const [isTouchUi, setIsTouchUi] = useState(() =>
     typeof window !== 'undefined'
       ? Boolean(window.matchMedia?.('(pointer: coarse)')?.matches || navigator.maxTouchPoints > 0)
@@ -290,8 +276,6 @@ export default function App() {
   const [copiedFeedback, setCopiedFeedback] = useState<'pgn' | 'fen' | 'd1schema' | 'd1sql' | null>(null);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
-  const [moveNotationInput, setMoveNotationInput] = useState('');
-  const [moveNotationError, setMoveNotationError] = useState(false);
   const [uiHidden, setUiHidden] = useState(false);
 
   // Quick setup draft inside Opening Screen / Settings modal
@@ -468,8 +452,6 @@ export default function App() {
     const handleResize = () => {
       if (window.innerWidth > 768) {
         setMobileSheetOpen(false);
-      } else {
-        setHistoryCollapsed(true);
       }
       setIsTouchUi(
         Boolean(window.matchMedia?.('(pointer: coarse)')?.matches || navigator.maxTouchPoints > 0)
@@ -484,13 +466,6 @@ export default function App() {
       window.removeEventListener('resize', handleResize);
     };
   }, [clockMenuOpen, cameraMenuOpen, screen, activeModal]);
-
-  // Auto-scroll Move History list
-  useEffect(() => {
-    if (historyListRef.current && !snapshot?.isReplayMode) {
-      historyListRef.current.scrollTop = historyListRef.current.scrollHeight;
-    }
-  }, [snapshot?.moves.length, snapshot?.isReplayMode]);
 
   // Live preview Arena switch on Home screen
   const handleSelectHomeArena = useCallback(
@@ -525,9 +500,6 @@ export default function App() {
       setGameOverDismissedForId(null);
       setActiveModal('none');
       setMobileSheetOpen(false);
-      if (typeof window !== 'undefined' && window.innerWidth <= 900) {
-        setHistoryCollapsed(true);
-      }
       setChessMounted(true);
       setScreen('game');
 
@@ -558,9 +530,6 @@ export default function App() {
     const saved = loadActiveGame();
     if (!saved) return;
     setGameOverDismissedForId(null);
-    if (typeof window !== 'undefined' && window.innerWidth <= 900) {
-      setHistoryCollapsed(true);
-    }
     setChessMounted(true);
     setScreen('game');
     if (controllerRef.current) {
@@ -656,21 +625,41 @@ export default function App() {
     controllerRef.current?.setArena(nextArena);
   }, [activeArenaId, settingsState]);
 
-  const handleSubmitNotationMove = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
+  const handleAssistantCommand = useCallback(
+    (raw: string): { ok: boolean; reply: string } => {
       const ctrl = controllerRef.current;
-      const trimmed = moveNotationInput.trim();
-      if (!ctrl || !trimmed) return;
+      const trimmed = raw.trim();
+      if (!ctrl || !trimmed) {
+        return { ok: false, reply: 'Enter a move (e4) or command.' };
+      }
+      const lower = trimmed.toLowerCase();
+      if (lower === '2d') {
+        const updated = { ...settingsState, rendererPreference: '2d' as RendererPreference };
+        saveSettings(updated);
+        setSettingsState(updated);
+        setDraftRenderer('2d');
+        setRendererPref('2d');
+        return { ok: true, reply: 'Switched to 2D Classic Board.' };
+      }
+      if (lower === '3d') {
+        const updated = { ...settingsState, rendererPreference: 'auto' as RendererPreference };
+        saveSettings(updated);
+        setSettingsState(updated);
+        setDraftRenderer('auto');
+        setRendererPref('auto');
+        return { ok: true, reply: 'Switched to 3D Arena.' };
+      }
+      if (lower === 'reset' || lower === 'new game') {
+        ctrl.resetChessBoard(true);
+        return { ok: true, reply: 'Started fresh match.' };
+      }
       const ok = ctrl.submitMoveNotation(trimmed);
       if (ok) {
-        setMoveNotationInput('');
-        setMoveNotationError(false);
-      } else {
-        setMoveNotationError(true);
+        return { ok: true, reply: `Executed ${trimmed}.` };
       }
+      return { ok: false, reply: `Unrecognized move or command: "${trimmed}".` };
     },
-    [moveNotationInput]
+    [settingsState]
   );
 
   const handleCopyText = useCallback(
@@ -797,7 +786,7 @@ export default function App() {
   );
 
   const turnStatusLabel = useMemo(() => {
-    if (!snapshot) return visualArena === 'robotics' ? 'Calibrating Workcell...' : 'Summoning Sanctum...';
+    if (!snapshot) return visualArena === 'robotics' ? 'Calibrating Robo World...' : 'Summoning Sanctum...';
     if (snapshot.isReplayMode) {
       return `Replay: Move ${snapshot.replayPly ?? 0} / ${snapshot.moves.length}`;
     }
@@ -811,7 +800,7 @@ export default function App() {
       return snapshot.termination || 'Game Over';
     }
     if (snapshot.isAIThinking) {
-      const actor = activeArenaId === 'robotics' ? '6-DOF Arm Thinking...' : 'AI Thinking...';
+      const actor = activeArenaId === 'robotics' ? 'Franka Arm Thinking...' : 'AI Thinking...';
       return `${snapshot.turn === 'w' ? 'White' : 'Black'} (${actor})`;
     }
     const base = snapshot.turn === 'w' ? 'White to Move' : 'Black to Move';
@@ -924,7 +913,7 @@ export default function App() {
           </div>
           <div id="loader-text">
             {visualArena === 'robotics'
-              ? 'Initializing Workcell Optics & EVA Astronaut Fleet...'
+              ? 'Initializing Robo World & EVA Astronaut Fleet...'
               : 'Summoning Sanctum Architecture & Sculpted Pieces...'}
           </div>
         </div>
@@ -972,7 +961,10 @@ export default function App() {
               >
                 ← All Games
               </button>
-              <span className="home-version-tag">InnerAnimalMedia · v1.0.0</span>
+              <span className="home-version-tag">
+                <PPrimeSpectrumIcon size={18} />
+                <span>v1.0.0</span>
+              </span>
             </div>
 
             <div className="home-hero-block">
@@ -1139,13 +1131,30 @@ export default function App() {
             </div>
           </section>
 
-          <div className="home-arena-stage-badge" aria-hidden="true">
-            <ArenaEmblem arena={draftArena} />
-            <div className="home-stage-meta">
-              <span className="home-stage-kicker">{ARENA_CARD_META[draftArena].crewLabel}</span>
-              <span className="home-stage-title">{ARENA_CATALOG[draftArena].name}</span>
-            </div>
-          </div>
+          <AgentSamAssistant
+            screen="home"
+            activeArenaId={draftArena}
+            statusLine={`${ARENA_CATALOG[draftArena].name} · ${draftPlayMode === 'ai' ? 'vs AI' : 'Local 2P'}`}
+            is2DView={rendererPref === '2d'}
+            onOpenSettings={() => setActiveModal('settings')}
+            onSwitchArena={() =>
+              handleSelectHomeArena(draftArena === 'robotics' ? 'cathedral' : 'robotics')
+            }
+            onOpenArchive={() => {
+              setCompletedGames(loadGameHistory());
+              setCareerStats(loadCareerStats());
+              setActiveModal('history');
+            }}
+            onResetCamera={() => controllerRef.current?.setCameraPreset('reset')}
+            onToggle2DView={() => {
+              const nextPref: RendererPreference = rendererPref === '2d' ? 'auto' : '2d';
+              const updated = { ...settingsState, rendererPreference: nextPref };
+              saveSettings(updated);
+              setSettingsState(updated);
+              setDraftRenderer(nextPref);
+              setRendererPref(nextPref);
+            }}
+          />
         </main>
       )}
 
@@ -1475,7 +1484,7 @@ export default function App() {
                   handleSwitchArenaLive();
                   setMobileSheetOpen(false);
                 }}
-                title="Switch Arena World & Piece Skin (Gothic Cathedral / Robotics Workcell)"
+                title="Switch Arena World & Piece Skin (Gothic Cathedral / Robo World)"
               >
                 <HudIcon name="arena" />
                 <span>{ARENA_CATALOG[activeArenaId].shortName}</span>
@@ -1600,181 +1609,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* MOVE HISTORY SIDEBAR */}
-          <aside
-            id="move-history-sidebar"
-            className={`move-history-sidebar ${historyCollapsed ? 'collapsed' : ''}`}
-            aria-label="Move History"
-          >
-            <div className="move-history-header">
-              <button
-                type="button"
-                className="move-history-title-btn"
-                id="btn-move-history-toggle"
-                aria-expanded={!historyCollapsed}
-                aria-controls="move-history-body"
-                onClick={() => setHistoryCollapsed((prev) => !prev)}
-              >
-                <span className="move-history-title">Moves</span>
-                <span className="move-history-count" id="move-history-count">
-                  {snapshot?.moves.length ?? 0}
-                </span>
-                <span className="move-history-chevron" aria-hidden="true">
-                  {historyCollapsed ? '▾' : '▴'}
-                </span>
-              </button>
-
-              {!historyCollapsed && (
-                <div className="move-history-header-actions">
-                  <button
-                    type="button"
-                    className="move-history-copy-btn"
-                    onClick={() => {
-                      setImportText(snapshot?.pgn || snapshot?.fen || '');
-                      setImportError(null);
-                      setActiveModal('fenpgn');
-                    }}
-                    title="FEN / PGN Import & Export"
-                  >
-                    FEN/PGN
-                  </button>
-                  <button
-                    type="button"
-                    className="move-history-copy-btn"
-                    id="btn-move-history-copy"
-                    onClick={() => handleCopyText('pgn', snapshot?.pgn || '')}
-                  >
-                    {copiedFeedback === 'pgn' ? 'Copied' : 'Copy'}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="move-history-body" id="move-history-body">
-              <div className="move-history-cols" aria-hidden="true">
-                <span>#</span>
-                <span>White</span>
-                <span>Black</span>
-              </div>
-
-              {moveRows.length > 0 && (
-                <div className="move-history-legend" aria-hidden="true">
-                  <span className="legend-item legend-board">
-                    <svg className="move-board-glyph" viewBox="0 0 12 12" fill="none">
-                      <rect
-                        x="1.5"
-                        y="4.5"
-                        width="5.5"
-                        height="5.5"
-                        rx="1"
-                        stroke="#4ea8de"
-                        strokeWidth="1.4"
-                        fill="rgba(78, 168, 222, 0.28)"
-                      />
-                      <rect
-                        x="5"
-                        y="1.5"
-                        width="5.5"
-                        height="5.5"
-                        rx="1"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        fill="rgba(245, 215, 110, 0.34)"
-                      />
-                    </svg>
-                    On 3D Board
-                  </span>
-                  <span className="legend-sep">·</span>
-                  <span className="legend-item legend-latest">
-                    <span className="move-latest-dot" />
-                    Latest Move
-                  </span>
-                </div>
-              )}
-
-              <div className="move-history-list" id="move-history-list" ref={historyListRef} role="log">
-                {moveRows.length === 0 ? (
-                  <div className="move-history-empty">Awaiting opening move</div>
-                ) : (
-                  moveRows.map((row) => (
-                    <div key={row.num} className="move-history-row">
-                      <span className="move-num">{row.num}.</span>
-                      {renderMoveHistoryButton(row.white)}
-                      {renderMoveHistoryButton(row.black)}
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {(snapshot?.moves.length ?? 0) > 0 && (
-                <div className="move-replay-controls">
-                  <button
-                    type="button"
-                    className="replay-step-btn"
-                    title="Start Position"
-                    onClick={() => controllerRef.current?.enterReplayAtPly(0)}
-                  >
-                    |&lt;
-                  </button>
-                  <button
-                    type="button"
-                    className="replay-step-btn"
-                    title="Previous Move"
-                    onClick={() => controllerRef.current?.stepReplay(-1)}
-                  >
-                    &lt;
-                  </button>
-                  <button
-                    type="button"
-                    className="replay-step-btn"
-                    title="Next Move"
-                    onClick={() => controllerRef.current?.stepReplay(1)}
-                  >
-                    &gt;
-                  </button>
-                  <button
-                    type="button"
-                    className={`replay-step-btn ${snapshot?.isReplayMode ? 'active' : ''}`}
-                    title="Return to Live Position"
-                    onClick={() => controllerRef.current?.exitReplayToLive()}
-                  >
-                    Live
-                  </button>
-                </div>
-              )}
-
-              {!snapshot?.isGameOver && !snapshot?.isReplayMode && (
-                <form
-                  id="move-notation-form"
-                  className="move-notation-form"
-                  onSubmit={handleSubmitNotationMove}
-                >
-                  <input
-                    id="input-move-notation"
-                    type="text"
-                    className={`move-notation-input ${moveNotationError ? 'invalid' : ''}`}
-                    value={moveNotationInput}
-                    onChange={(e) => {
-                      setMoveNotationInput(e.target.value);
-                      if (moveNotationError) setMoveNotationError(false);
-                    }}
-                    placeholder="Move: e4, Nf3, e2e4"
-                    aria-label="Enter move in SAN or coordinate notation"
-                  />
-                  <button type="submit" className="replay-step-btn" id="btn-submit-notation">
-                    Send
-                  </button>
-                </form>
-              )}
-
-              {snapshot?.isGameOver && (
-                <div className="move-history-result" id="move-history-result">
-                  {snapshot.result} • {snapshot.termination}
-                </div>
-              )}
-            </div>
-          </aside>
-
           {/* MOBILE BOTTOM QUICK-ACTION BAR (Touch-First Dock <= 768px) */}
           <nav
             id="mobile-quick-bar"
@@ -1827,17 +1661,21 @@ export default function App() {
               onClick={handleSwitchArenaLive}
             >
               <HudIcon name="arena" />
-              <span>{activeArenaId === 'robotics' ? 'EVA' : 'Sanctum'}</span>
+              <span>{activeArenaId === 'robotics' ? 'Robo' : 'Sanctum'}</span>
             </button>
 
             <button
               type="button"
-              id="btn-mobile-moves"
-              className={`mobile-quick-btn ${!historyCollapsed ? 'active' : ''}`}
-              onClick={() => setHistoryCollapsed((prev) => !prev)}
+              id="btn-mobile-stats"
+              className="mobile-quick-btn"
+              onClick={() => {
+                setCompletedGames(loadGameHistory());
+                setCareerStats(loadCareerStats());
+                setActiveModal('history');
+              }}
             >
               <HudIcon name="history" />
-              <span>Moves ({snapshot?.moves.length ?? 0})</span>
+              <span>Stats ({snapshot?.moves.length ?? 0})</span>
             </button>
 
             <button
@@ -1855,13 +1693,82 @@ export default function App() {
             </button>
           </nav>
 
-          {/* BOTTOM TELEMETRY STRIP (Controls Hint & Captured Material) */}
+          {/* BOTTOM TELEMETRY STRIP (Clean Minimal Stats, Captured Material & Controls) */}
           <div id="hud-bottom">
             <div className="hint-pill" id="controls-hint">
               <strong>Controls:</strong>{' '}
               {isTouchUi
                 ? 'Tap Piece • Drag Orbit • Pinch Zoom • Two-Finger Pan'
                 : 'Click Piece • Drag Orbit • Right-Drag Pan • Scroll Zoom • WASD Fly • H Hide UI'}
+            </div>
+
+            <div className="minimal-stats-strip" id="minimal-match-stats" aria-label="Match Statistics">
+              <span className="minimal-stat-item">
+                <span className="minimal-stat-k">Plies</span>
+                <strong className="minimal-stat-v">{snapshot?.moves.length ?? 0}</strong>
+              </span>
+              <span className="minimal-stat-sep" aria-hidden="true">·</span>
+              <span className="minimal-stat-item">
+                <span className="minimal-stat-k">Cap</span>
+                <strong className="minimal-stat-v">
+                  {(snapshot?.captured.byWhite.length ?? 0) + (snapshot?.captured.byBlack.length ?? 0)}
+                </strong>
+              </span>
+              {latestMovePly > 0 && snapshot?.moves[latestMovePly - 1] && (
+                <>
+                  <span className="minimal-stat-sep" aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    className="minimal-stat-move-btn"
+                    id="btn-minimal-latest-move"
+                    onClick={() => controllerRef.current?.highlightHistoryMove(latestMovePly)}
+                    title="Highlight latest move on 3D board"
+                  >
+                    {snapshot.moves[latestMovePly - 1].san}
+                  </button>
+                </>
+              )}
+              <span className="minimal-stat-sep" aria-hidden="true">·</span>
+              <button
+                type="button"
+                className="minimal-stat-archive-btn"
+                id="btn-minimal-stats-archive"
+                onClick={() => {
+                  setCompletedGames(loadGameHistory());
+                  setCareerStats(loadCareerStats());
+                  setActiveModal('history');
+                }}
+                title="Open Career Stats & Full Move Log"
+              >
+                W/L {careerStats.winRatePct.toFixed(0)}%
+              </button>
+              {snapshot?.isReplayMode && (
+                <div className="minimal-replay-inline">
+                  <button
+                    type="button"
+                    className="minimal-replay-btn"
+                    onClick={() => controllerRef.current?.stepReplay(-1)}
+                    aria-label="Previous Move"
+                  >
+                    &lt;
+                  </button>
+                  <button
+                    type="button"
+                    className="minimal-replay-btn"
+                    onClick={() => controllerRef.current?.stepReplay(1)}
+                    aria-label="Next Move"
+                  >
+                    &gt;
+                  </button>
+                  <button
+                    type="button"
+                    className="minimal-replay-btn active"
+                    onClick={() => controllerRef.current?.exitReplayToLive()}
+                  >
+                    Live
+                  </button>
+                </div>
+              )}
             </div>
 
             {(capturedSummary.whiteGlyphs || capturedSummary.blackGlyphs) && (
@@ -1887,6 +1794,32 @@ export default function App() {
               </div>
             )}
           </div>
+
+          <AgentSamAssistant
+            screen="game"
+            activeArenaId={activeArenaId}
+            statusLine={`${ARENA_CATALOG[activeArenaId].name} · ${turnStatusLabel}`}
+            canUndo={Boolean(snapshot?.moves.length && !snapshot.isReplayMode && !snapshot.isAnimatingMove)}
+            is2DView={show2DBoard}
+            onOpenSettings={() => setActiveModal('settings')}
+            onSwitchArena={handleSwitchArenaLive}
+            onOpenArchive={() => {
+              setCompletedGames(loadGameHistory());
+              setCareerStats(loadCareerStats());
+              setActiveModal('history');
+            }}
+            onResetCamera={() => controllerRef.current?.setCameraPreset('reset')}
+            onToggle2DView={() => {
+              const nextPref: RendererPreference = show2DBoard ? 'auto' : '2d';
+              const updated = { ...settingsState, rendererPreference: nextPref };
+              saveSettings(updated);
+              setSettingsState(updated);
+              setDraftRenderer(nextPref);
+              setRendererPref(nextPref);
+            }}
+            onUndo={() => controllerRef.current?.undoMove()}
+            onSubmitCommand={handleAssistantCommand}
+          />
         </>
       )}
 
@@ -1938,7 +1871,7 @@ export default function App() {
       >
         <div className="checkmate-banner">
           <div className="checkmate-ornament">
-            ✦ &nbsp; {activeArenaId === 'robotics' ? 'Workcell Match Complete' : 'Sanctum Judgment'} &nbsp; ✦
+            ✦ &nbsp; {activeArenaId === 'robotics' ? 'Robo World Match Complete' : 'Sanctum Judgment'} &nbsp; ✦
           </div>
           <div className="checkmate-crown" id="checkmate-crown">
             {snapshot?.winner === 'b' ? '♚' : snapshot?.winner === 'w' ? '♔' : '⚖'}
@@ -2255,6 +2188,63 @@ export default function App() {
                 </div>
               </div>
             </section>
+
+            {moveRows.length > 0 && (
+              <div className="archive-live-moves-section">
+                <div className="archive-list-heading">
+                  <span>Current Match Moves ({snapshot?.moves.length ?? 0})</span>
+                  <button
+                    type="button"
+                    className="move-history-copy-btn"
+                    onClick={() => handleCopyText('pgn', snapshot?.pgn || '')}
+                  >
+                    {copiedFeedback === 'pgn' ? 'Copied PGN' : 'Copy PGN'}
+                  </button>
+                </div>
+                <div className="move-history-list archive-moves-list" id="move-history-list" role="log">
+                  {moveRows.map((row) => (
+                    <div key={row.num} className="move-history-row">
+                      <span className="move-num">{row.num}.</span>
+                      {renderMoveHistoryButton(row.white)}
+                      {renderMoveHistoryButton(row.black)}
+                    </div>
+                  ))}
+                </div>
+                <div className="move-replay-controls">
+                  <button
+                    type="button"
+                    className="replay-step-btn"
+                    onClick={() => {
+                      setActiveModal('none');
+                      controllerRef.current?.enterReplayAtPly(0);
+                    }}
+                  >
+                    |&lt; Start
+                  </button>
+                  <button
+                    type="button"
+                    className="replay-step-btn"
+                    onClick={() => controllerRef.current?.stepReplay(-1)}
+                  >
+                    &lt; Prev
+                  </button>
+                  <button
+                    type="button"
+                    className="replay-step-btn"
+                    onClick={() => controllerRef.current?.stepReplay(1)}
+                  >
+                    Next &gt;
+                  </button>
+                  <button
+                    type="button"
+                    className={`replay-step-btn ${snapshot?.isReplayMode ? 'active' : ''}`}
+                    onClick={() => controllerRef.current?.exitReplayToLive()}
+                  >
+                    Live
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="archive-list-heading">
               <span>Match Log ({completedGames.length})</span>

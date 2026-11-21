@@ -67,9 +67,14 @@ test('All 7 compressed 3D assets (.glb.gz.b64) decode and gunzip to valid glTF 2
   }
 });
 
-test('Digital chess clock, Move History highlighting, PWA assets, and ecosystem manifests exist', () => {
+test('Digital chess clock, Minimal Stats Bar, AgentSam Assistant, PWA assets, and ecosystem manifests exist', () => {
   const appTsx = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf-8');
   const engineJs = fs.readFileSync(path.join(ROOT, 'src/wizardChessEngine.js'), 'utf-8');
+  const assistantTsx = fs.readFileSync(path.join(ROOT, 'src/components/AgentSamAssistant.tsx'), 'utf-8');
+  const brandIconsTsx = fs.readFileSync(path.join(ROOT, 'src/components/BrandIcons.tsx'), 'utf-8');
+
+  assert.ok(!appTsx.includes('id="move-history-sidebar"'), 'Right-side Moves sidebar must be removed');
+  assert.ok(!appTsx.includes('home-arena-stage-badge'), 'Bottom-right sanctum watermark must be replaced');
 
   for (const requiredId of [
     'status-pill',
@@ -78,13 +83,24 @@ test('Digital chess clock, Move History highlighting, PWA assets, and ecosystem 
     'clock-black',
     'btn-clock-settings',
     'clock-settings-popover',
-    'move-history-sidebar',
+    'minimal-match-stats',
+    'btn-minimal-stats-archive',
     'move-history-list',
-    'move-history-count',
-    'btn-move-history-toggle',
-    'btn-move-history-copy',
   ]) {
     assert.ok(appTsx.includes(`id="${requiredId}"`), `Missing HUD element #${requiredId}`);
+  }
+
+  for (const samId of [
+    'agentsam-assistant',
+    'btn-agentsam-settings',
+    'btn-agentsam-minimize',
+    'input-move-notation',
+  ]) {
+    assert.ok(assistantTsx.includes(`id="${samId}"`), `Missing AgentSam Assistant control #${samId}`);
+  }
+  assert.ok(assistantTsx.includes('AgentSam Assistant'), 'Missing AgentSam Assistant title');
+  for (const iconClass of ['p-prime-spectrum', 'p-prime-electric', 'copro-trigger-active']) {
+    assert.ok(brandIconsTsx.includes(iconClass), `Missing brand icon class ${iconClass}`);
   }
 
   for (const symbol of ['CLOCK_PRESET_CONFIG', 'setClockMode', 'setClockDirection', 'handleClockTimeout', 'highlightMoveSquares', 'WizardChessRules']) {
@@ -112,9 +128,8 @@ test('Digital chess clock, Move History highlighting, PWA assets, and ecosystem 
   for (const multiArenaId of [
     'home-arena-selector',
     'btn-arena-toggle',
-    'input-move-notation',
   ]) {
-    assert.ok(appTsx.includes(`id="${multiArenaId}"`), `Missing multi-arena/input control #${multiArenaId}`);
+    assert.ok(appTsx.includes(`id="${multiArenaId}"`), `Missing multi-arena control #${multiArenaId}`);
   }
   assert.ok(
     appTsx.includes('id={`btn-home-arena-${id}`}') && appTsx.includes("'cathedral'") && appTsx.includes("'robotics'"),
@@ -275,6 +290,14 @@ test('Entertainment Landing Page, Crown Draughts, and Orbital Reversi are wired 
   ]) {
     assert.ok(landingTsx.includes(`id="${landingId}"`), `Missing landing page control #${landingId}`);
   }
+  assert.ok(landingTsx.includes('Explore'), 'Top-right CTA must say Explore');
+  assert.ok(landingTsx.includes('<PPrimeSpectrumIcon'), 'Landing page must use PPrimeSpectrumIcon');
+  assert.ok(landingTsx.includes('Robo World') && landingTsx.includes('<PPrimeElectricIcon'), 'Landing page must brand Robo World with PPrimeElectricIcon');
+
+  const frankaVisualJs = fs.readFileSync(path.join(ROOT, 'src/arenas/frankaVisual.js'), 'utf-8');
+  const frankaOpponentTs = fs.readFileSync(path.join(ROOT, 'src/arenas/frankaOpponent.ts'), 'utf-8');
+  assert.ok(frankaVisualJs.includes('mountFrankaOnWorkcellPedestal'), 'Missing mountFrankaOnWorkcellPedestal');
+  assert.ok(frankaOpponentTs.includes('leftFinger') && frankaOpponentTs.includes('rightFinger'), 'Franka arm must animate gripper fingers');
 
   for (const imgFile of [
     'src/assets/images/landing_hero_arcade_1795014734827.jpg',

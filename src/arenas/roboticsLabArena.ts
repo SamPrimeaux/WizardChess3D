@@ -21,10 +21,10 @@ export const ARENA_CATALOG: Record<ArenaId, ArenaMetadata> = {
   },
   robotics: {
     id: 'robotics',
-    name: 'Robotics Workcell',
-    shortName: 'Robotics Lab',
-    subtitle: 'EVA astronaut chess crew on an optical metrology table facing an articulated Franka Panda arm.',
-    wideCameraLabel: 'Workcell Wide',
+    name: 'Robo World',
+    shortName: 'Robo World',
+    subtitle: 'EVA astronaut chess crew facing an articulated 7-axis Franka Panda arm.',
+    wideCameraLabel: 'Robo World Wide',
   },
 };
 
@@ -642,11 +642,11 @@ export function createRoboticsLabArena(renderer: THREE.WebGLRenderer): RoboticsL
   group.add(opticalTableGroup);
 
   // =========================================================================
-  // 3. Articulated 6-DOF Industrial Robotic Arm Opponent Rig (z = -2.28)
+  // 3. Articulated Industrial Robotic Arm Opponent Rig (z = -2.02)
   // =========================================================================
   const robotRigRoot = new THREE.Group();
   robotRigRoot.name = 'Robotic_Arm_Rig';
-  robotRigRoot.position.set(0, 0, -2.28);
+  robotRigRoot.position.set(0, 0, -2.02);
 
   // Heavy cast-iron column pedestal
   const pedBaseGeo = trackGeo(new THREE.CylinderGeometry(0.46, 0.54, 0.14, 8));
@@ -829,20 +829,21 @@ export function createRoboticsLabArena(renderer: THREE.WebGLRenderer): RoboticsL
 
   group.add(robotRigRoot);
 
-  // Load the source-preserving seven-axis Franka Panda. Keep the procedural
-  // arm visible as a fallback until the GLB has loaded and passed rig checks.
+  // Load the source-preserving seven-axis Franka Panda. Keep the heavy
+  // cast-iron pedestal visible and retain the procedural arm as fallback
+  // until the GLB has loaded and passed rig checks.
   const frankaOpponent = new FrankaOpponent(group, (square) => {
     const file = 'abcdefgh'.indexOf(square[0] || '');
     const rank = Number(square[1]);
     const row = 8 - rank;
-    if (file < 0 || row < 0 || row > 7) return new THREE.Vector3(0, 0.74, -2.28);
+    if (file < 0 || row < 0 || row > 7) return new THREE.Vector3(0, 0.74, -2.02);
     return new THREE.Vector3((file - 3.5) * BOARD_SQ_SIZE, 0.74, (row - 3.5) * BOARD_SQ_SIZE);
   });
   let lastFrankaMoveKey = '';
   void frankaOpponent.load().then(() => {
-    robotRigRoot.visible = false;
+    yawGroup.visible = false;
   }).catch((error: unknown) => {
-    console.warn('[MeauxGames] Franka asset unavailable; retaining procedural workcell arm.', error);
+    console.warn('[MeauxGames] Franka asset unavailable; retaining procedural Robo World arm.', error);
   });
 
   // =========================================================================
@@ -1094,7 +1095,7 @@ export function createRoboticsLabArena(renderer: THREE.WebGLRenderer): RoboticsL
         void frankaOpponent.playMove(state.lastMove.fromSq, state.lastMove.toSq);
       }
     }
-    frankaOpponent.update(performance.now());
+    frankaOpponent.update(dt, state);
 
     // Update status LEDs (White = crisp ivory/cyan, Black = cobalt blue, Check/Mate = crimson)
     if (state.isGameOver || state.inCheck) {

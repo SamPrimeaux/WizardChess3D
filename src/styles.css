@@ -569,23 +569,24 @@ body,
    ========================================================================= */
 #hud-bottom {
   position: fixed;
-  bottom: 10px;
+  bottom: 12px;
   left: 18px;
-  right: 18px;
+  right: 314px;
   z-index: 10;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  flex-wrap: wrap;
   pointer-events: none;
-  gap: 12px;
+  gap: 8px;
 }
 
 .hint-pill {
   background: rgba(9, 12, 18, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.11);
-  padding: 5px 12px;
+  padding: 5px 11px;
   border-radius: 6px;
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   color: var(--muted);
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -594,6 +595,76 @@ body,
 .hint-pill strong {
   color: var(--gold-bright);
   font-weight: 600;
+}
+
+.minimal-stats-strip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(9, 12, 18, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.minimal-stat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.minimal-stat-k {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.minimal-stat-v {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.minimal-stat-sep {
+  opacity: 0.45;
+}
+
+.minimal-stat-move-btn,
+.minimal-stat-archive-btn,
+.minimal-replay-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.70rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.minimal-stat-move-btn:hover,
+.minimal-stat-archive-btn:hover,
+.minimal-replay-btn:hover,
+.minimal-replay-btn.active {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: var(--accent-soft);
+}
+
+.minimal-replay-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
 }
 
 .captured-pill {
@@ -641,100 +712,20 @@ body,
 }
 
 /* =========================================================================
-   Move History & Tactical Notation Sidebar
+   Archive Live Match Log & Replay Buttons
    ========================================================================= */
-.move-history-sidebar {
-  position: fixed;
-  top: 68px;
-  right: 18px;
-  z-index: 9;
-  width: 256px;
-  max-height: min(410px, calc(100vh - 180px));
+.archive-live-moves-section {
   display: flex;
   flex-direction: column;
-  background: var(--hud-bg);
-  border: 1px solid var(--hud-border);
-  border-radius: var(--panel-radius);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.64);
-  overflow: hidden;
-  transition: width 0.2s ease, opacity 0.25s ease;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(5, 8, 14, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-.move-history-sidebar.collapsed {
-  width: auto;
-}
-
-.move-history-sidebar.collapsed .move-history-body {
-  display: none;
-}
-
-.move-history-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-}
-
-.move-history-sidebar.collapsed .move-history-header {
-  border-bottom: none;
-  padding: 7px 12px;
-}
-
-.move-history-title-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: transparent;
-  border: none;
-  color: var(--text);
-  cursor: pointer;
-  padding: 0;
-  font: inherit;
-}
-
-.move-history-title-btn:hover .move-history-title {
-  color: var(--gold-bright);
-}
-
-.move-history-title {
-  font-family: var(--font-display);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gold);
-  white-space: nowrap;
-}
-
-.move-history-count {
-  min-width: 20px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--accent-soft);
-  border: 1px solid var(--hud-border);
-  color: var(--gold-bright);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.move-history-chevron {
-  font-size: 0.72rem;
-  color: var(--muted);
-  line-height: 1;
-}
-
-.move-history-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.archive-moves-list {
+  max-height: 150px;
 }
 
 .move-history-copy-btn {
@@ -1056,7 +1047,8 @@ body[data-arena="robotics"] .move-san-btn.selected.latest {
 /* Cinematic UI Hidden Mode */
 body.cinematic-ui-hidden #hud-top,
 body.cinematic-ui-hidden #hud-bottom,
-body.cinematic-ui-hidden #move-history-sidebar {
+body.cinematic-ui-hidden #agentsam-assistant,
+body.cinematic-ui-hidden #agentsam-assistant-collapsed {
   opacity: 0 !important;
   pointer-events: none !important;
   transition: opacity 0.25s ease;
@@ -1530,46 +1522,220 @@ body[data-arena="robotics"] .sanctum-primary-btn {
   background: var(--accent-soft);
 }
 
-/* Live Arena Stage Watermark on Bottom-Right of Home Screen */
-.home-arena-stage-badge {
-  position: fixed;
-  right: 28px;
-  bottom: 24px;
+/* =========================================================================
+   Brand Icons & AgentSam Assistant Bottom-Right Dock
+   ========================================================================= */
+.home-version-tag {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
-  padding: 10px 15px;
+  gap: 7px;
+}
+
+.p-prime-spectrum,
+.p-prime-electric,
+.copro-trigger-active {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.robo-world-btn,
+.arcade-world-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.arcade-footer-logo-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.agentsam-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 14px;
+  z-index: 26;
+  width: 280px;
   border-radius: var(--panel-radius);
-  background: rgba(8, 11, 18, 0.84);
+  background: rgba(9, 13, 22, 0.94);
   border: 1px solid var(--hud-border);
-  color: var(--gold-bright);
-  pointer-events: none;
-}
-
-.home-arena-stage-badge .world-emblem {
-  width: 24px;
-  height: 24px;
-}
-
-.home-stage-meta {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 1px;
 }
 
-.home-stage-kicker {
-  font-size: 0.64rem;
+.agentsam-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 21, 34, 0.72);
+}
+
+.agentsam-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.agentsam-title {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+.agentsam-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.agentsam-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.agentsam-icon-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: var(--accent-soft);
+}
+
+.agentsam-body {
+  padding: 9px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.agentsam-context-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.73rem;
+  line-height: 1.35;
   color: var(--muted);
 }
 
-.home-stage-title {
-  font-family: var(--font-display);
-  font-size: 0.88rem;
-  font-weight: 700;
+.agentsam-context-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agentsam-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.agentsam-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.69rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.agentsam-chip-btn:hover {
+  border-color: var(--gold);
   color: var(--gold-bright);
+  background: var(--accent-soft);
+}
+
+.agentsam-input-row {
+  display: flex;
+  gap: 5px;
+}
+
+.agentsam-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(5, 8, 14, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  user-select: text;
+}
+
+.agentsam-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.agentsam-send-btn {
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--accent-soft);
+  color: var(--gold-bright);
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agentsam-collapsed-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 14px;
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agentsam-trigger-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: rgba(9, 13, 22, 0.94);
+  border: 1px solid var(--hud-border);
+  color: var(--gold-bright);
+  font-family: var(--font-display);
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+
+.agentsam-icon-btn.standalone {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(9, 13, 22, 0.94);
+  border-color: var(--hud-border);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
 }
 
 /* =========================================================================
@@ -2080,14 +2246,7 @@ body[data-arena="robotics"] .sanctum-primary-btn {
   display: none;
 }
 
-/* =========================================================================
-   Responsive Tablet & Mobile Layout
-   ========================================================================= */
-@media (max-width: 1024px) {
-  .home-arena-stage-badge {
-    display: none;
-  }
-}
+/* Responsive Tablet & Mobile Layout */
 
 @media (max-width: 768px) {
   .home-overlay {
@@ -2410,23 +2569,6 @@ body[data-arena="robotics"] .sanctum-primary-btn {
     min-height: 42px;
   }
 
-  .move-history-sidebar {
-    top: auto;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-    right: 10px;
-    left: 10px;
-    width: auto;
-    max-height: 42dvh;
-    z-index: 25;
-  }
-
-  .move-history-sidebar.collapsed {
-    left: auto;
-    right: 10px;
-    width: auto;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-  }
-
   .move-san-btn {
     min-height: 38px;
     font-size: 0.82rem;
@@ -2436,16 +2578,32 @@ body[data-arena="robotics"] .sanctum-primary-btn {
     min-height: 40px;
   }
 
-  .move-notation-input {
-    font-size: 16px;
-    min-height: 42px;
-  }
-
   #hud-bottom {
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
     left: 10px;
     right: 10px;
     justify-content: flex-start;
+  }
+
+  .agentsam-dock {
+    right: 10px;
+    bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+    width: min(296px, calc(100vw - 20px));
+  }
+
+  .agentsam-collapsed-dock {
+    right: 10px;
+    bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .agentsam-input {
+    font-size: 16px;
+    min-height: 38px;
+  }
+
+  .agentsam-icon-btn {
+    width: 34px;
+    height: 34px;
   }
 
   #controls-hint {

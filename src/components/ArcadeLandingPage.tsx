@@ -3,6 +3,7 @@ import type { ArenaId, SavedGameState } from '../engine/storage';
 import { getUnifiedEntertainmentLedger } from '../games/arcadeStats';
 import { D1_CHESS_SCHEMA_SQL } from '../integrations/entertainment/d1Schema';
 import { PWAInstallButton } from './PWAInstallButton';
+import { PPrimeElectricIcon, PPrimeSpectrumIcon } from './BrandIcons';
 
 import heroArcadeImg from '../assets/images/landing_hero_arcade_1795014734827.jpg';
 import wizardChessCoverImg from '../assets/images/game_cover_wizard_chess_1795014737531.jpg';
@@ -79,8 +80,8 @@ export function ArcadeLandingPage({
     <div className="arcade-scroll-viewport" id="entertainment-landing-page">
       {/* Strict 3-Zone Single-Row Top Bar Contract */}
       <header className="arcade-topbar">
-        <a href="#top" className="arcade-brand">
-          InnerAnimalMedia
+        <a href="#top" className="arcade-brand" aria-label="InnerAnimalMedia">
+          <PPrimeSpectrumIcon size={32} />
         </a>
 
         <nav className="arcade-nav" aria-label="Collection Navigation">
@@ -103,9 +104,16 @@ export function ArcadeLandingPage({
             type="button"
             id="btn-topbar-play-chess"
             className="sanctum-primary-btn"
-            onClick={() => onOpenWizardChessLobby('cathedral')}
+            onClick={() => {
+              const target = document.getElementById('games');
+              if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              } else {
+                onOpenWizardChessLobby('cathedral');
+              }
+            }}
           >
-            Play Wizard Chess 3D
+            Explore
           </button>
         </div>
       </header>
@@ -115,7 +123,7 @@ export function ArcadeLandingPage({
         <section className="arcade-hero-split" aria-label="Entertainment Collection Hero">
           <div className="arcade-hero-copy">
             <div className="arcade-kicker-line">
-              <span>InnerAnimalMedia</span>
+              <PPrimeSpectrumIcon size={18} />
               <span aria-hidden="true">·</span>
               <span>Entertainment Collection</span>
               <span aria-hidden="true">·</span>
@@ -175,7 +183,7 @@ export function ArcadeLandingPage({
             <div className="arcade-hero-scrim">
               <div className="arcade-scrim-meta">
                 <span>Featured Title · Wizard Chess 3D</span>
-                <strong>Gothic Cathedral &amp; Robotics Workcell</strong>
+                <strong>Gothic Cathedral &amp; Robo World</strong>
               </div>
               <button
                 type="button"
@@ -269,9 +277,9 @@ export function ArcadeLandingPage({
 
                   <p className="arcade-card-desc">
                     Command sculpted stone-and-gold monarchs inside the Royal Stone Sanctum or
-                    switch live to EVA astronaut fleets inside an orbital 6-DOF Robotics Workcell.
-                    Includes melee fracture physics, Bullet/Blitz/Rapid clocks, SAN move history
-                    board highlights, and full PGN/FEN replay.
+                    switch live to EVA astronaut fleets inside Robo World facing an articulated
+                    7-axis Franka Panda arm. Includes melee fracture physics, Bullet/Blitz/Rapid
+                    clocks, and full PGN/FEN replay.
                   </p>
 
                   <div className="arcade-card-actions">
@@ -294,10 +302,11 @@ export function ArcadeLandingPage({
                     <button
                       type="button"
                       id="btn-landing-chess-robotics"
-                      className="hud-btn"
+                      className="hud-btn robo-world-btn"
                       onClick={() => onPlayWizardChessQuick('robotics')}
                     >
-                      Launch Robotics Bay
+                      <PPrimeElectricIcon size={16} />
+                      <span>Launch Robo World</span>
                     </button>
                   </div>
                 </div>
@@ -424,11 +433,14 @@ export function ArcadeLandingPage({
               <div className="arcade-inline-meta">
                 <span>Arena 02</span>
                 <span aria-hidden="true">·</span>
-                <span>Industrial Cleanroom &amp; EVA Fleet</span>
+                <span>Franka Panda &amp; EVA Fleet</span>
               </div>
-              <h3 className="arcade-card-title">Robotics Workcell</h3>
+              <h3 className="arcade-card-title arcade-world-title-row">
+                <PPrimeElectricIcon size={20} />
+                <span>Robo World</span>
+              </h3>
               <p className="arcade-card-desc">
-                Designed for robotic-arm tabletop play: articulated 6-DOF industrial gantry arm,
+                Designed for robotic-arm tabletop play: articulated 7-axis Franka Panda gantry arm,
                 overhead cleanroom optics, and bone-anchored EVA astronaut visors and life-support
                 packs.
               </p>
@@ -438,7 +450,7 @@ export function ArcadeLandingPage({
                 className="hud-btn"
                 onClick={() => onOpenWizardChessLobby('robotics')}
               >
-                Open Workcell Lobby →
+                Open Robo World Lobby →
               </button>
             </div>
           </div>
@@ -556,8 +568,10 @@ export function ArcadeLandingPage({
       <footer className="arcade-footer">
         <div className="arcade-footer-inner">
           <div className="arcade-footer-brand">
-            <strong>InnerAnimalMedia</strong>
-            <span>Entertainment Collection · Package inneranimalmedia.wizard-chess-3d · v1.0.0</span>
+            <span className="arcade-footer-logo-lockup">
+              <PPrimeSpectrumIcon size={20} />
+              <span>Entertainment Collection · v1.0.0</span>
+            </span>
           </div>
 
           <div className="arcade-footer-links">
